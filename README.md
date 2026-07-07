@@ -1,5 +1,10 @@
 # trimfox-drift
 
+[![CI](https://github.com/csmarshall/trimfox-drift/actions/workflows/ci.yml/badge.svg)](https://github.com/csmarshall/trimfox-drift/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-cs__marshall-yellow?logo=buy-me-a-coffee)](https://buymeacoffee.com/cs_marshall)
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=github-sponsors)](https://github.com/sponsors/csmarshall)
+
 A Firefox userChrome theme leans on Firefox's **private** chrome — custom-property
 names, selectors, element ids/anonids, and attribute *values* — none of which Firefox
 promises to keep stable. When a Firefox update renames or removes one, the theme's rule
