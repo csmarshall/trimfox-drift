@@ -63,6 +63,12 @@ trimfox-drift diff ff-stable.json ff-nova.json    # vars Nova removed that your 
 trimfox-drift check --firefox /Applications/Firefox\ Nightly.app   # direct dead-dep report
 ```
 
+**A real run, not a hypothetical.** Run against Nova Nightly 154, this flagged three chrome vars
+trimfox depended on that Nova removes (`--button-color`, `--urlbar-container-padding`,
+`--urlbar-container-border-width`); the two without `var()` fallbacks were then
+[fixed in trimfox pre-emptively](https://github.com/csmarshall/trimfox/issues/33) — before
+Nova ships.
+
 ## Limitations
 
 MVP, deliberately simple: regex extraction (not a full CSS parser), CSS-only baseline (so
