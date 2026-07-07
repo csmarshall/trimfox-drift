@@ -24,12 +24,12 @@ def test_extract_distinguishes_theme_and_firefox_vars(tmp_path: Path) -> None:
     )
     d = extract_deps(tmp_path)
 
-    assert "--toolbar-bgcolor" in d.ff_vars_set     # theme overrides a FF var
-    assert "--tf-surface" not in d.ff_vars_read     # own namespace excluded
+    assert "--toolbar-bgcolor" in d.ff_vars_set  # theme overrides a FF var
+    assert "--tf-surface" not in d.ff_vars_read  # own namespace excluded
     assert "urlbar-input" in d.ids
-    assert "ececec" not in d.ids                    # hex color filtered
+    assert "ececec" not in d.ids  # hex color filtered
     assert "native-context-menus" not in d.classes  # comment stripped
-    assert "[checked=true]" in d.attr_values         # brittle assumption caught
-    assert "--ff-bare" in d.ff_vars_bare             # bare read -> at risk if FF drops it
+    assert "[checked=true]" in d.attr_values  # brittle assumption caught
+    assert "--ff-bare" in d.ff_vars_bare  # bare read -> at risk if FF drops it
     assert "--ff-fallback" in d.ff_vars_read
-    assert "--ff-fallback" not in d.ff_vars_bare     # has a fallback -> handled
+    assert "--ff-fallback" not in d.ff_vars_bare  # has a fallback -> handled

@@ -7,6 +7,7 @@ build/
 dist/
 .venv/
 venv/
+uv.lock
 
 # tool caches
 .mypy_cache/

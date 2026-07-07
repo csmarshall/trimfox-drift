@@ -22,7 +22,7 @@ class Baseline:
     # token appear anywhere?" presence checks. Not serialized (it's large).
     css_text: str = ""
 
-    def var_json(self) -> dict:
+    def var_json(self) -> dict[str, object]:
         """The serializable part — enough to diff two Firefox versions later."""
         return {"version": self.version, "defined_vars": sorted(self.defined_vars)}
 
@@ -30,10 +30,8 @@ class Baseline:
 def _omnija_paths(app: Path) -> list[Path]:
     """Firefox ships two omni.ja archives (toolkit + browser)."""
     res = app / "Contents" / "Resources"
-    if res.is_dir():  # macOS .app layout
-        candidates = [res / "omni.ja", res / "browser" / "omni.ja"]
-    else:  # Linux/Windows install dir
-        candidates = list(app.rglob("omni.ja"))
+    # macOS .app has a fixed layout; on Linux/Windows, search the install dir.
+    candidates = [res / "omni.ja", res / "browser" / "omni.ja"] if res.is_dir() else list(app.rglob("omni.ja"))
     return [p for p in candidates if p.is_file()]
 
 
@@ -63,9 +61,7 @@ def _read_css_blob(omnija: Path) -> str:
             check=False,
         )
     except FileNotFoundError as e:  # unzip not installed
-        raise RuntimeError(
-            "the `unzip` command is required to read Firefox's omni.ja"
-        ) from e
+        raise RuntimeError("the `unzip` command is required to read Firefox's omni.ja") from e
     return proc.stdout.decode("utf-8", errors="ignore")
 
 

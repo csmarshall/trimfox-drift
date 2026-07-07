@@ -66,11 +66,7 @@ def _print_report(r: Report) -> None:
 
 def cmd_check(args: argparse.Namespace) -> int:
     deps = extract_deps(Path(args.theme))
-    baseline = (
-        load_baseline(Path(args.baseline))
-        if args.baseline
-        else extract_baseline(Path(args.firefox))
-    )
+    baseline = load_baseline(Path(args.baseline)) if args.baseline else extract_baseline(Path(args.firefox))
     report = check(deps, baseline)
     _print_report(report)
     return 0 if report.clean else 1
@@ -79,10 +75,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 def cmd_baseline(args: argparse.Namespace) -> int:
     baseline = extract_baseline(Path(args.firefox))
     Path(args.output).write_text(json.dumps(baseline.var_json(), indent=2) + "\n")
-    print(
-        f"wrote baseline for Firefox {baseline.version} "
-        f"({len(baseline.defined_vars)} vars) -> {args.output}"
-    )
+    print(f"wrote baseline for Firefox {baseline.version} ({len(baseline.defined_vars)} vars) -> {args.output}")
     return 0
 
 

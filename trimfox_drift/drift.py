@@ -18,14 +18,12 @@ class Report:
     dead_classes: list[str] = field(default_factory=list)
     attr_assumptions: list[str] = field(default_factory=list)
     selectors_checked: bool = True
-    stats: dict = field(default_factory=dict)
+    stats: dict[str, int] = field(default_factory=dict)
 
     @property
     def clean(self) -> bool:
         # "Handled" (soft) dead vars have a fallback, so they don't count against clean.
-        return not (
-            self.dead_vars_hard or self.dead_ids or self.dead_anonids or self.dead_classes
-        )
+        return not (self.dead_vars_hard or self.dead_ids or self.dead_anonids or self.dead_classes)
 
 
 def check(deps: ThemeDeps, baseline: Baseline) -> Report:

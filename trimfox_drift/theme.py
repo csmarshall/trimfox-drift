@@ -37,7 +37,7 @@ class ThemeDeps:
     """Everything the theme borrows from Firefox's private chrome."""
 
     ff_vars_read: set[str] = field(default_factory=set)
-    ff_vars_bare: set[str] = field(default_factory=set)   # read >=1x with NO var() fallback
+    ff_vars_bare: set[str] = field(default_factory=set)  # read >=1x with NO var() fallback
     ff_vars_set: set[str] = field(default_factory=set)
     ids: set[str] = field(default_factory=set)
     anonids: set[str] = field(default_factory=set)
@@ -67,11 +67,9 @@ def extract_deps(theme_dir: Path) -> ThemeDeps:
             if var.startswith(_OWN_PREFIX):
                 continue
             d.ff_vars_read.add(var)
-            if delim == ")":   # bare read, no fallback → breaks if Firefox drops it
+            if delim == ")":  # bare read, no fallback → breaks if Firefox drops it
                 d.ff_vars_bare.add(var)
-        d.ff_vars_set.update(
-            v for v in _VAR_SET.findall(text) if not v.startswith(_OWN_PREFIX)
-        )
+        d.ff_vars_set.update(v for v in _VAR_SET.findall(text) if not v.startswith(_OWN_PREFIX))
         d.ids.update(t for t in _ID.findall(text) if not _HEX.match(t))
         d.anonids.update(_ANONID.findall(text))
         d.classes.update(_CLASS.findall(text))
