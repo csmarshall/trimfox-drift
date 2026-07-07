@@ -57,8 +57,11 @@ def _print_report(r: Report) -> None:
             print(f"    - {a}")
         print()
 
+    if r.suppressed:
+        print(f"  ({r.suppressed} known item(s) suppressed via --known — showing only drift since the allowlist)\n")
+
     print(
-        "  ✓ No dead vars or missing selectors — deps look intact."
+        "  ✓ No new dead vars or missing selectors — deps look intact."
         if r.clean
         else "  ✗ Drift found — review the items above."
     )
@@ -67,7 +70,17 @@ def _print_report(r: Report) -> None:
 def cmd_check(args: argparse.Namespace) -> int:
     deps = extract_deps(Path(args.theme))
     baseline = load_baseline(Path(args.baseline)) if args.baseline else extract_baseline(Path(args.firefox))
-    report = check(deps, baseline)
+
+    if args.write_known:
+        # Snapshot the CURRENT full drift as an accepted-drift allowlist (no suppression).
+        snapshot = check(deps, baseline).as_known()
+        total = sum(len(v) for v in snapshot.values())
+        Path(args.write_known).write_text(json.dumps(snapshot, indent=2) + "\n")
+        print(f"wrote accepted-drift allowlist ({total} items, Firefox {baseline.version}) -> {args.write_known}")
+        return 0
+
+    known = json.loads(Path(args.known).read_text()) if args.known else None
+    report = check(deps, baseline, known)
     _print_report(report)
     return 0 if report.clean else 1
 
@@ -108,6 +121,8 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--theme", default=str(_DEFAULT_THEME), help="theme repo dir")
     c.add_argument("--firefox", default=str(_DEFAULT_FIREFOX), help="Firefox.app / install dir")
     c.add_argument("--baseline", help="check against a saved baseline .json instead of live Firefox")
+    c.add_argument("--known", help="accepted-drift allowlist .json; report only drift that appeared since")
+    c.add_argument("--write-known", help="write the current drift as an accepted-drift allowlist to this path")
     c.set_defaults(func=cmd_check)
 
     b = sub.add_parser("baseline", help="snapshot a Firefox build's var surface (to diff later)")

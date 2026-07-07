@@ -40,9 +40,18 @@ trimfox-drift diff ff152.json nova.json
 
 # Re-check against a saved baseline — no live Firefox needed (handy for CI or repeat runs)
 trimfox-drift check --baseline nova.json
+
+# Snapshot the CURRENT drift as an accepted-drift allowlist, then report only what's NEW
+trimfox-drift check --firefox /Applications/Firefox.app --write-known accepted-drift.json
+trimfox-drift check --firefox /Applications/Firefox.app --known accepted-drift.json
 ```
 
 `check` exits non-zero when it finds dead dependencies, so it drops into CI.
+
+An **accepted-drift allowlist** (`--known`) suppresses dependencies you've already
+triaged — pre-existing dead vars, heuristic false-positives — so `check` exits non-zero
+only when drift appears *since* the allowlist was captured. That's what makes an
+unattended, scheduled run signal instead of noise (see below).
 
 ## What it reports
 
@@ -73,6 +82,24 @@ trimfox depended on that Nova removes (`--button-color`, `--urlbar-container-pad
 `--urlbar-container-border-width`); the two without `var()` fallbacks were then
 [fixed in trimfox pre-emptively](https://github.com/csmarshall/trimfox/issues/33) — before
 Nova ships.
+
+## Keeping itself up to date — the scheduled monitor
+
+Drift is only useful if you hear about it *when it happens*, not when a user files a bug.
+So the pattern this tool is built for is a **scheduled CI check**, modeled on
+[gluetun-monitor](https://github.com/csmarshall/gluetun-monitor)'s `base-drift` workflow
+(resolve the current upstream state, compare to a pinned baseline, act on a delta):
+
+1. Commit an accepted-drift allowlist (`--write-known` → `.github/accepted-drift.json`).
+2. A weekly workflow downloads a fresh Firefox — **release *and* nightly** — and runs
+   `check --known .github/accepted-drift.json`.
+3. If new drift surfaces, it opens an issue. Triage it: fix the theme, or, if the drift is
+   acceptable, add the item to the allowlist. (A CSS fix needs human judgment, so it *alerts*
+   rather than auto-committing — the one place it diverges from gluetun-monitor's auto-fix.)
+
+trimfox itself runs exactly this:
+[`.github/workflows/firefox-drift.yml`](https://github.com/csmarshall/trimfox/blob/main/.github/workflows/firefox-drift.yml).
+The nightly leg is the Nova early-warning channel; the release leg guards what users run today.
 
 ## Limitations
 
