@@ -1,0 +1,27 @@
+version: 2
+updates:
+  # GitHub Actions — keep the CI's action versions current (the only moving deps
+  # this repo has; the package itself is stdlib-only, zero runtime dependencies).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "ci"
+    labels:
+      - "dependencies"
+    assignees:
+      - "csmarshall"
+
+  # pip — no runtime deps today, but this future-proofs the moment any land in
+  # pyproject.toml (dev tools are installed unpinned in CI, always latest).
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "deps"
+    labels:
+      - "dependencies"
+    assignees:
+      - "csmarshall"
