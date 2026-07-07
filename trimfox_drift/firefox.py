@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 from dataclasses import dataclass, field
@@ -66,6 +67,12 @@ def _read_css_blob(omnija: Path) -> str:
             "the `unzip` command is required to read Firefox's omni.ja"
         ) from e
     return proc.stdout.decode("utf-8", errors="ignore")
+
+
+def load_baseline(path: Path) -> Baseline:
+    """Load a saved `baseline` snapshot — its var surface only (no css_text)."""
+    data = json.loads(path.read_text())
+    return Baseline(version=data["version"], defined_vars=set(data["defined_vars"]))
 
 
 def extract_baseline(app: Path) -> Baseline:

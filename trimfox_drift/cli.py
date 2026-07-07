@@ -8,7 +8,7 @@ from pathlib import Path
 
 from . import __version__
 from .drift import Report, check
-from .firefox import extract_baseline
+from .firefox import extract_baseline, load_baseline
 from .theme import extract_deps
 
 _DEFAULT_FIREFOX = Path("/Applications/Firefox.app")
@@ -32,10 +32,17 @@ def _print_report(r: Report) -> None:
         print()
 
     section(
-        "DEAD var references — Firefox no longer defines these (renamed/removed?)",
-        r.dead_vars,
+        "WILL BREAK — read with NO var() fallback, and Firefox no longer defines it",
+        r.dead_vars_hard,
         "  [high signal]",
     )
+    section(
+        "Handled — read WITH a var() fallback, so it degrades to the fallback if absent",
+        r.dead_vars_soft,
+        "  [ok / informational]",
+    )
+    if not r.selectors_checked:
+        print("  (selector checks skipped — a saved --baseline has vars only, not full CSS)\n")
     section("Missing ids — not in Firefox's chrome CSS", r.dead_ids, "  [heuristic]")
     section("Missing anonids", r.dead_anonids, "  [heuristic]")
     section("Missing classes", r.dead_classes, "  [heuristic]")
@@ -59,7 +66,11 @@ def _print_report(r: Report) -> None:
 
 def cmd_check(args: argparse.Namespace) -> int:
     deps = extract_deps(Path(args.theme))
-    baseline = extract_baseline(Path(args.firefox))
+    baseline = (
+        load_baseline(Path(args.baseline))
+        if args.baseline
+        else extract_baseline(Path(args.firefox))
+    )
     report = check(deps, baseline)
     _print_report(report)
     return 0 if report.clean else 1
@@ -103,6 +114,7 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("check", help="check a theme against a Firefox build")
     c.add_argument("--theme", default=str(_DEFAULT_THEME), help="theme repo dir")
     c.add_argument("--firefox", default=str(_DEFAULT_FIREFOX), help="Firefox.app / install dir")
+    c.add_argument("--baseline", help="check against a saved baseline .json instead of live Firefox")
     c.set_defaults(func=cmd_check)
 
     b = sub.add_parser("baseline", help="snapshot a Firefox build's var surface (to diff later)")

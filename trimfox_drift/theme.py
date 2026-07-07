@@ -10,7 +10,7 @@ from pathlib import Path
 # so they are not a Firefox dependency.
 _OWN_PREFIX = "--tf-"
 
-_VAR_READ = re.compile(r"var\(\s*(--[A-Za-z0-9_-]+)")
+_VAR_READ = re.compile(r"var\(\s*(--[A-Za-z0-9_-]+)\s*([,)])")  # group 2: ',' = fallback, ')' = bare
 # A custom-property *definition* sits at a declaration boundary — start of line,
 # or right after `{` or `;` (compact `{ --a: 1; --b: 2 }` blocks). NOT `var(--x)`.
 _VAR_SET = re.compile(r"(?m)(?:^|[{;])\s*(--[A-Za-z0-9_-]+)\s*:")
@@ -37,6 +37,7 @@ class ThemeDeps:
     """Everything the theme borrows from Firefox's private chrome."""
 
     ff_vars_read: set[str] = field(default_factory=set)
+    ff_vars_bare: set[str] = field(default_factory=set)   # read >=1x with NO var() fallback
     ff_vars_set: set[str] = field(default_factory=set)
     ids: set[str] = field(default_factory=set)
     anonids: set[str] = field(default_factory=set)
@@ -62,9 +63,12 @@ def extract_deps(theme_dir: Path) -> ThemeDeps:
     for path in files:
         text = _COMMENT.sub(" ", path.read_text(errors="ignore"))
         d.files.append(str(path))
-        d.ff_vars_read.update(
-            v for v in _VAR_READ.findall(text) if not v.startswith(_OWN_PREFIX)
-        )
+        for var, delim in _VAR_READ.findall(text):
+            if var.startswith(_OWN_PREFIX):
+                continue
+            d.ff_vars_read.add(var)
+            if delim == ")":   # bare read, no fallback → breaks if Firefox drops it
+                d.ff_vars_bare.add(var)
         d.ff_vars_set.update(
             v for v in _VAR_SET.findall(text) if not v.startswith(_OWN_PREFIX)
         )

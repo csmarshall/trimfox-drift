@@ -37,14 +37,19 @@ trimfox-drift baseline --firefox /Applications/Firefox.app -o ff152.json
 
 # Diff two snapshots — e.g. current stable vs a Nova Nightly (the payoff)
 trimfox-drift diff ff152.json nova.json
+
+# Re-check against a saved baseline — no live Firefox needed (handy for CI or repeat runs)
+trimfox-drift check --baseline nova.json
 ```
 
 `check` exits non-zero when it finds dead dependencies, so it drops into CI.
 
 ## What it reports
 
-- **Dead var references** *(high signal)* — the theme reads a Firefox custom property the
-  build's chrome CSS never defines. Renamed, removed, or now set only from JS. Review each.
+- **Vars — "will break" vs "handled"** — the theme reads a Firefox custom property the build
+  no longer defines, split by risk: a **bare `var(--x)`** *will break* *(high signal)*; a
+  **`var(--x, fallback)`** is *handled* — it degrades to the fallback. (This is how the tool
+  confirmed trimfox's Nova fix: the patched vars moved from "will break" to "handled".)
 - **Missing ids / anonids / classes** *(heuristic)* — the token doesn't appear anywhere in
   Firefox's chrome CSS, so the element was likely renamed/removed. But an element can exist
   without being styled by that name (many anonids are created in JS), so treat as "review".
