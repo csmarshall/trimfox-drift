@@ -14,15 +14,16 @@ findbar checkbox from `checked="true"` to a boolean `checked`, so every
 
 `trimfox-drift` extracts what a theme depends on and cross-checks it against a Firefox
 build, so that class of breakage is a report instead of a surprise — and so you can see
-**what an upcoming Firefox (like "Nova") will break before it ships.**
+**what an upcoming Firefox (like "Nova") may break, before it reaches release.**
 
-Built for [trimfox](https://github.com/csmarshall/trimfox), but works on any
-userChrome theme that routes its own tokens through a `--tf-*`-style namespace.
+Built for and tuned to [trimfox](https://github.com/csmarshall/trimfox): it scans a fixed
+file list and treats `--tf-`-prefixed vars as theme-owned, so pointing it at another theme
+currently means editing those constants in `theme.py`.
 
 ## Install
 
 Pure standard library — the only external requirement is the `unzip` command (used to
-read Firefox's optimized `omni.ja`, which Python's `zipfile` can't).
+read Firefox's optimized `omni.ja`, which Python's `zipfile` can't open).
 
 ```sh
 git clone https://github.com/csmarshall/trimfox-drift.git
@@ -37,13 +38,14 @@ python3 -m trimfox_drift --help          # run in place, no install
 # Check a theme against a Firefox build (defaults: ~/work/trimfox and /Applications/Firefox.app)
 trimfox-drift check --theme ~/work/trimfox --firefox /Applications/Firefox.app
 
-# Snapshot a build's custom-property surface, to diff versions later
-trimfox-drift baseline --firefox /Applications/Firefox.app -o ff152.json
+# Snapshot a build's custom-property surface, to diff versions later (one per build)
+trimfox-drift baseline --firefox /Applications/Firefox.app          -o ff152.json
+trimfox-drift baseline --firefox "/Applications/Firefox Nightly.app" -o nova.json
 
 # Diff two snapshots — e.g. current stable vs a Nova Nightly (the payoff)
 trimfox-drift diff ff152.json nova.json
 
-# Re-check against a saved baseline — no live Firefox needed (handy for CI or repeat runs)
+# Re-check against a saved baseline — no live Firefox needed (vars only; selector checks need live Firefox)
 trimfox-drift check --baseline nova.json
 
 # Snapshot the CURRENT drift as an accepted-drift allowlist, then report only what's NEW
@@ -51,11 +53,13 @@ trimfox-drift check --firefox /Applications/Firefox.app --write-known accepted-d
 trimfox-drift check --firefox /Applications/Firefox.app --known accepted-drift.json
 ```
 
-`check` exits non-zero when it finds dead dependencies, so it drops into CI.
+`check` exits non-zero on will-break vars or missing selectors (handled vars don't count),
+so it drops into CI. The id/anonid/class checks are heuristic, though, so a first run against
+a real theme is often noisy.
 
-An **accepted-drift allowlist** (`--known`) suppresses dependencies you've already
-triaged — pre-existing dead vars, heuristic false-positives — so `check` exits non-zero
-only when drift appears *since* the allowlist was captured. That's what makes an
+That's what the **accepted-drift allowlist** (`--known`) is for: it suppresses dependencies
+you've already triaged — pre-existing dead vars, heuristic false-positives — so `check` exits
+non-zero only when drift appears *since* the allowlist was captured. That's what makes an
 unattended, scheduled run signal instead of noise (see below).
 
 ## What it reports
@@ -63,7 +67,7 @@ unattended, scheduled run signal instead of noise (see below).
 - **Vars — "will break" vs "handled"** — the theme reads a Firefox custom property the build
   no longer defines, split by risk: a **bare `var(--x)`** *will break* *(high signal)*; a
   **`var(--x, fallback)`** is *handled* — it degrades to the fallback. (This is how the tool
-  confirmed trimfox's Nova fix: the patched vars moved from "will break" to "handled".)
+  showed trimfox's Nova patch took effect: the vars moved from "will break" to "handled".)
 - **Missing ids / anonids / classes** *(heuristic)* — the token doesn't appear anywhere in
   Firefox's chrome CSS, so the element was likely renamed/removed. But an element can exist
   without being styled by that name (many anonids are created in JS), so treat as "review".
@@ -78,15 +82,15 @@ Firefox's 2026 "Nova" redesign is already in Nightly. To triage what it breaks i
 ```sh
 trimfox-drift baseline --firefox /Applications/Firefox.app         -o ff-stable.json
 trimfox-drift baseline --firefox /Applications/Firefox\ Nightly.app -o ff-nova.json
-trimfox-drift diff ff-stable.json ff-nova.json    # vars Nova removed that your theme reads
+trimfox-drift diff ff-stable.json ff-nova.json    # all vars Nova removed — any your theme reads will break
 trimfox-drift check --firefox /Applications/Firefox\ Nightly.app   # direct dead-dep report
 ```
 
 **A real run, not a hypothetical.** Run against Nova Nightly 154, this flagged three chrome vars
-trimfox depended on that Nova removes (`--button-color`, `--urlbar-container-padding`,
+trimfox depended on that Nova removed (`--button-color`, `--urlbar-container-padding`,
 `--urlbar-container-border-width`); the two without `var()` fallbacks were then
-[fixed in trimfox pre-emptively](https://github.com/csmarshall/trimfox/issues/33) — before
-Nova ships.
+[fixed in trimfox pre-emptively](https://github.com/csmarshall/trimfox/issues/33) — ahead of
+any Nova release.
 
 ## Keeping itself up to date — the scheduled monitor
 
